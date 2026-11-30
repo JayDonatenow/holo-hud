@@ -1,0 +1,5 @@
+{
+  "name": "holo-hud-marketplace",
+  "owner": { "name": "JayDonatenow" },
+  "plugins": [{ "name": "holo-hud", "source": "./holo-hud" }]
+}
