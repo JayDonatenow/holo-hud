@@ -1,0 +1,443 @@
+/* holo-hud for Obsidian
+   A black galaxy with slowly drifting stars, navy glass panels, electric-blue lines and a gold core glow.
+   Turn it on in Settings > Appearance > CSS snippets. */
+
+body,
+body.theme-dark,
+body.theme-light {
+  color-scheme: dark;
+
+  --hud-black: #000000;
+  --hud-ink: #05070d;
+  --hud-navy: #0a1633;
+  --hud-line: #1f4fd8;
+  --hud-blue: #5b8cff;
+  --hud-ice: #9dbbff;
+  --hud-text: #eaf2ff;
+  --hud-gold: #ffb347;
+  --hud-gold-soft: #ffd58a;
+
+  --font-interface-theme: "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  --font-text-theme: "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  --font-monospace-theme: "SF Mono", Menlo, ui-monospace, monospace;
+
+  --accent-h: 222;
+  --accent-s: 100%;
+  --accent-l: 68%;
+  --color-accent: #5b8cff;
+  --color-accent-1: #7fa6ff;
+  --color-accent-2: #a9cbff;
+
+  --background-primary: #000000;
+  --background-primary-alt: #05070d;
+  --background-secondary: #070b16;
+  --background-secondary-alt: #0a1020;
+  --background-modifier-hover: rgba(91, 140, 255, 0.12);
+  --background-modifier-active-hover: rgba(91, 140, 255, 0.2);
+  --background-modifier-border: #14306f;
+  --background-modifier-border-hover: #1f4fd8;
+  --background-modifier-border-focus: #5b8cff;
+  --background-modifier-error: #ff3b3b;
+  --background-modifier-error-hover: #ff5c5c;
+  --background-modifier-form-field: #060b18;
+  --background-modifier-cover: rgba(0, 0, 0, 0.82);
+
+  --text-normal: #eaf2ff;
+  --text-muted: #9fb4dc;
+  --text-faint: #6f84ae;
+  --text-on-accent: #000000;
+  --text-error: #ff3b3b;
+  --text-accent: #7fb2ff;
+  --text-accent-hover: #a9cbff;
+  --text-selection: rgba(91, 140, 255, 0.35);
+  --text-highlight-bg: rgba(255, 179, 71, 0.28);
+
+  --interactive-normal: #0a1633;
+  --interactive-hover: #102252;
+  --interactive-accent: #5b8cff;
+  --interactive-accent-hover: #7fa6ff;
+
+  --link-color: #7fb2ff;
+  --link-color-hover: #a9cbff;
+  --link-unresolved-color: #6f84ae;
+  --link-external-color: #ffd58a;
+  --link-external-color-hover: #ffe5b5;
+
+  --h1-color: #ffd58a;
+  --h2-color: #bfd4ff;
+  --h3-color: #9dbbff;
+  --h4-color: #8fb0ff;
+  --h5-color: #8aa6e6;
+  --h6-color: #7f98cc;
+
+  --code-background: #060b18;
+  --code-normal: #bfd4ff;
+  --code-comment: #6f84ae;
+  --code-function: #ffd58a;
+  --code-keyword: #7fa6ff;
+  --code-string: #bfe0ff;
+  --code-value: #ffb347;
+  --code-tag: #7fb2ff;
+  --code-property: #9dbbff;
+  --code-punctuation: #8aa6e6;
+
+  --blockquote-border-color: #5b8cff;
+  --blockquote-background-color: rgba(10, 22, 51, 0.5);
+  --hr-color: #1f4fd8;
+  --scrollbar-thumb-bg: rgba(91, 140, 255, 0.25);
+  --scrollbar-active-thumb-bg: rgba(91, 140, 255, 0.5);
+  --scrollbar-bg: transparent;
+
+  --graph-line: #1f4fd8;
+  --graph-node: #9dbbff;
+  --graph-node-unresolved: #6f84ae;
+  --graph-node-focused: #ffb347;
+  --graph-node-tag: #ffd58a;
+  --graph-node-attachment: #7fb2ff;
+  --graph-text: #cfe0ff;
+}
+
+/* The galaxy: two star layers that drift one tile and loop, and a slow gold-and-blue core glow. */
+html {
+  background: transparent;
+}
+
+body {
+  background-color: #000000;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: -1100px;
+  bottom: -1100px;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 335px 65px, rgba(255,255,255,.7) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 133px 122px, rgba(255,255,255,.95) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 354px 387px, rgba(150,185,255,.8) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 24px 23px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 127px 266px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 374px 340px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 237px 309px, rgba(255,255,255,.95) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 396px 420px, rgba(150,185,255,.8) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 182px 150px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 498px 398px, rgba(255,255,255,.95) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 55px 202px, rgba(255,255,255,.7) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 441px 184px, rgba(255,255,255,.95) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 381px 243px, rgba(150,185,255,.8) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 48px 290px, rgba(255,255,255,.7) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 303px 106px, rgba(255,255,255,.95) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 346px 124px, rgba(255,255,255,.95) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 445px 127px, rgba(150,185,255,.8) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 150px 240px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 197px 189px, rgba(255,255,255,.7) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 367px 487px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 281px 381px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 244px 202px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 358px 174px, rgba(190,215,255,.9) 0 55%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 428px 24px, rgba(150,185,255,.8) 0 55%, transparent 100%),
+    radial-gradient(1px 1px at 145px 41px, rgba(255,255,255,.7) 0 55%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 116px 343px, rgba(150,185,255,.8) 0 55%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 947px 300px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(3px 3px at 513px 546px, rgba(255,255,255,.98) 0 55%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 885px 825px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(2px 2px at 291px 1018px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(3px 3px at 232px 321px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 872px 138px, rgba(160,195,255,.95) 0 55%, transparent 100%),
+    radial-gradient(3px 3px at 966px 522px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(3px 3px at 242px 554px, rgba(160,195,255,.95) 0 55%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 236px 609px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(3px 3px at 937px 14px, rgba(255,255,255,.98) 0 55%, transparent 100%),
+    radial-gradient(3px 3px at 547px 373px, rgba(255,224,170,.95) 0 55%, transparent 100%),
+    radial-gradient(2px 2px at 619px 415px, rgba(160,195,255,.95) 0 55%, transparent 100%),
+    radial-gradient(14px 14px at 361px 1000px, rgba(120,165,255,.28), transparent 100%),
+    radial-gradient(14px 14px at 184px 434px, rgba(120,165,255,.28), transparent 100%),
+    radial-gradient(14px 14px at 696px 79px, rgba(120,165,255,.28), transparent 100%),
+    radial-gradient(14px 14px at 104px 870px, rgba(120,165,255,.28), transparent 100%),
+    radial-gradient(14px 14px at 578px 126px, rgba(120,165,255,.28), transparent 100%),
+    radial-gradient(14px 14px at 404px 626px, rgba(120,165,255,.28), transparent 100%),
+    radial-gradient(14px 14px at 89px 961px, rgba(120,165,255,.28), transparent 100%);
+  background-size: 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px, 1040px 1040px;
+  animation: holo-drift 480s linear infinite;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 11% at 72% 24%, rgba(255, 213, 138, 0.26), transparent 70%),
+    radial-gradient(ellipse 62% 21% at 72% 24%, rgba(91, 140, 255, 0.18), transparent 74%),
+    radial-gradient(ellipse 90% 60% at 50% 110%, rgba(31, 79, 216, 0.12), transparent 70%);
+  animation: holo-breathe 16s ease-in-out infinite alternate;
+}
+
+@keyframes holo-drift {
+  to {
+    transform: translate3d(-1040px, -1040px, 0);
+  }
+}
+
+@keyframes holo-breathe {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Let the stars show through the app, with a dark glass veil behind the writing. */
+.app-container,
+.horizontal-main-container,
+.workspace,
+.workspace-split.mod-root,
+.workspace-tabs,
+.workspace-leaf,
+.workspace-leaf-content,
+.workspace-ribbon,
+.workspace-tab-header-container,
+.titlebar,
+.titlebar-inner,
+.mod-root .workspace-tabs {
+  background: transparent !important;
+}
+
+.workspace-split.mod-left-split,
+.workspace-split.mod-right-split {
+  background: rgba(4, 8, 18, 0.72) !important;
+  backdrop-filter: blur(10px);
+}
+
+.workspace-split.mod-left-split {
+  border-right: 1px solid rgba(31, 79, 216, 0.55);
+  box-shadow: 8px 0 40px rgba(31, 79, 216, 0.12);
+}
+
+.workspace-split.mod-right-split {
+  border-left: 1px solid rgba(31, 79, 216, 0.55);
+  box-shadow: -8px 0 40px rgba(31, 79, 216, 0.12);
+}
+
+.workspace-leaf-content .view-content {
+  background: rgba(0, 0, 0, 0.7) !important;
+  backdrop-filter: blur(6px);
+}
+
+.workspace-leaf-content[data-type="graph"] .view-content,
+.workspace-leaf-content[data-type="canvas"] .view-content {
+  background: rgba(0, 0, 0, 0.35) !important;
+}
+
+.status-bar {
+  background: rgba(0, 0, 0, 0.6);
+  border-top: 1px solid rgba(31, 79, 216, 0.5);
+  color: var(--text-muted);
+}
+
+/* Tabs and the file list */
+.workspace-tab-header {
+  color: var(--text-muted);
+}
+
+.workspace-tab-header.is-active {
+  color: var(--hud-text);
+  background: linear-gradient(180deg, rgba(31, 79, 216, 0.22), transparent) !important;
+  box-shadow: inset 0 -2px 0 var(--hud-blue), 0 6px 20px rgba(91, 140, 255, 0.18);
+}
+
+.workspace-tab-header:hover {
+  background: rgba(91, 140, 255, 0.1);
+}
+
+.nav-file-title,
+.nav-folder-title {
+  border-radius: 4px;
+}
+
+.nav-file-title.is-active,
+.tree-item-self.is-active {
+  background: linear-gradient(90deg, rgba(31, 79, 216, 0.45), transparent) !important;
+  box-shadow: inset 2px 0 0 var(--hud-blue);
+  color: var(--hud-text);
+}
+
+/* Headings: wide-set, gold and ice, with a soft glow */
+.markdown-rendered h1,
+.cm-s-obsidian .HyperMD-header-1,
+.inline-title {
+  font-family: "Futura", "Avenir Next", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--hud-gold-soft);
+  text-shadow: 0 0 18px rgba(255, 179, 71, 0.38);
+}
+
+.markdown-rendered h2,
+.markdown-rendered h3,
+.cm-s-obsidian .HyperMD-header-2,
+.cm-s-obsidian .HyperMD-header-3 {
+  font-family: "Futura", "Avenir Next", sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 14px rgba(91, 140, 255, 0.4);
+}
+
+a,
+.internal-link,
+.cm-hmd-internal-link {
+  text-shadow: 0 0 10px rgba(91, 140, 255, 0.3);
+}
+
+.markdown-rendered hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hud-line), var(--hud-blue), var(--hud-line), transparent);
+  box-shadow: 0 0 12px rgba(91, 140, 255, 0.5);
+}
+
+/* Code, quotes, callouts */
+.markdown-rendered pre,
+.cm-s-obsidian .HyperMD-codeblock {
+  border-radius: 8px;
+}
+
+.markdown-rendered pre {
+  border: 1px solid rgba(31, 79, 216, 0.55);
+  box-shadow: 0 0 22px rgba(31, 79, 216, 0.18);
+}
+
+.markdown-rendered blockquote {
+  border-left: 3px solid var(--hud-blue);
+  box-shadow: -6px 0 18px -8px rgba(91, 140, 255, 0.7);
+}
+
+.callout {
+  --callout-color: 91, 140, 255;
+  background-color: rgba(10, 22, 51, 0.6);
+  border: 1px solid rgba(31, 79, 216, 0.6);
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(31, 79, 216, 0.18);
+}
+
+.callout[data-callout="warning"],
+.callout[data-callout="tip"],
+.callout[data-callout="quote"] {
+  --callout-color: 255, 179, 71;
+}
+
+.callout[data-callout="danger"],
+.callout[data-callout="bug"],
+.callout[data-callout="failure"] {
+  --callout-color: 255, 59, 59;
+}
+
+/* Menus, dialogs, search, tooltips: navy glass with a blue edge */
+.modal,
+.menu,
+.prompt,
+.suggestion-container,
+.popover,
+.tooltip {
+  background: rgba(8, 14, 32, 0.94);
+  border: 1px solid rgba(91, 140, 255, 0.5);
+  box-shadow: 0 0 0 1px rgba(31, 79, 216, 0.35), 0 16px 70px rgba(31, 79, 216, 0.35);
+  backdrop-filter: blur(14px);
+}
+
+.modal-bg {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+button.mod-cta,
+.mod-cta {
+  background: linear-gradient(135deg, #1f4fd8, #5b8cff);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 0 18px rgba(91, 140, 255, 0.45);
+}
+
+button.mod-cta:hover {
+  box-shadow: 0 0 26px rgba(127, 166, 255, 0.7);
+}
+
+button,
+.clickable-icon {
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+textarea,
+select,
+.dropdown {
+  background: #060b18;
+  border: 1px solid #14306f;
+}
+
+input[type="text"]:focus,
+input[type="search"]:focus,
+textarea:focus {
+  border-color: var(--hud-blue);
+  box-shadow: 0 0 0 2px rgba(91, 140, 255, 0.3), 0 0 18px rgba(91, 140, 255, 0.35);
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--hud-blue);
+  box-shadow: 0 0 10px rgba(91, 140, 255, 0.7);
+}
+
+/* Canvas: glowing cards joined by bright lines, like a star chart */
+.canvas-node-container {
+  background: rgba(10, 22, 51, 0.84);
+  border: 1px solid #1f4fd8;
+  border-radius: 10px;
+  box-shadow: 0 0 22px rgba(31, 79, 216, 0.45);
+}
+
+.canvas-node.is-focused .canvas-node-container,
+.canvas-node.is-selected .canvas-node-container {
+  border-color: var(--hud-gold);
+  box-shadow: 0 0 28px rgba(255, 179, 71, 0.5);
+}
+
+.canvas-edges path {
+  stroke: #5b8cff;
+  filter: drop-shadow(0 0 4px rgba(91, 140, 255, 0.85));
+}
+
+.canvas-wrapper {
+  background: transparent;
+}
+
+/* Thin glowing scrollbars and a gold highlight for selected text */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(91, 140, 255, 0.28);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(127, 166, 255, 0.55);
+}
+
+::selection {
+  background: rgba(91, 140, 255, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
