@@ -393,40 +393,79 @@ input[type="checkbox"]:checked {
   box-shadow: 0 0 10px rgba(91, 140, 255, 0.7);
 }
 
-/* Canvas: glowing cards joined by bright lines, like a star chart */
+/* Canvas: glowing round nodes joined by thin bright lines, laid out as a tree */
+.canvas-wrapper {
+  background: transparent;
+  --canvas-dot-pattern: rgba(91, 140, 255, 0.1);
+}
+
 .canvas-node-container {
-  background: rgba(10, 22, 51, 0.84);
-  border: 1px solid #1f4fd8;
-  border-radius: 10px;
-  box-shadow: 0 0 22px rgba(31, 79, 216, 0.45);
+  background: radial-gradient(circle at 36% 30%, rgba(157, 187, 255, 0.5), rgba(10, 22, 51, 0.94) 64%);
+  border: 1px solid #7fa6ff;
+  border-radius: 50% !important;
+  box-shadow: 0 0 24px rgba(91, 140, 255, 0.6), inset 0 0 20px rgba(157, 187, 255, 0.22);
 }
 
 .canvas-node.is-focused .canvas-node-container,
 .canvas-node.is-selected .canvas-node-container {
   border-color: var(--hud-gold);
-  box-shadow: 0 0 28px rgba(255, 179, 71, 0.5);
+  background: radial-gradient(circle at 36% 30%, rgba(255, 213, 138, 0.55), rgba(10, 22, 51, 0.94) 64%);
+  box-shadow: 0 0 30px rgba(255, 179, 71, 0.6), inset 0 0 20px rgba(255, 213, 138, 0.25);
 }
 
-.canvas-edges path {
-  stroke: #5b8cff;
-  filter: drop-shadow(0 0 4px rgba(91, 140, 255, 0.85));
+.canvas-node-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 50%;
 }
 
-.canvas-wrapper {
-  background: transparent;
+.canvas-node .markdown-embed,
+.canvas-node .markdown-embed-content,
+.canvas-node .markdown-preview-view,
+.canvas-node .markdown-rendered {
+  padding: 0 !important;
+  margin: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden;
+  background: transparent !important;
 }
 
-/* Canvas details: one title per card, a quieter dot grid, blue lines */
-.canvas-node .inline-title {
-  display: none;
+/* each ball shows only its name: hide the repeated title and the body text */
+.canvas-node .inline-title,
+.canvas-node .markdown-rendered > :not(h1) {
+  display: none !important;
 }
 
-.canvas-wrapper {
-  --canvas-dot-pattern: rgba(91, 140, 255, 0.14);
+.canvas-node .markdown-rendered h1 {
+  font-size: 0.85em;
+  margin: 0;
+  padding: 0 6px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(157, 187, 255, 0.9);
 }
 
-.canvas-edges path {
-  stroke: #5b8cff !important;
+.canvas-node-label {
+  color: var(--hud-ice);
+  text-shadow: 0 0 10px rgba(91, 140, 255, 0.8);
+}
+
+/* thin glowing lines: colour only the visible path, never the wide invisible click path */
+.canvas-edges .canvas-interaction-path {
+  stroke: transparent !important;
+}
+
+.canvas-edges .canvas-display-path {
+  stroke: #9dbbff;
+  stroke-width: 1.6px;
+  filter: drop-shadow(0 0 4px rgba(91, 140, 255, 0.95));
 }
 
 /* Thin glowing scrollbars and a gold highlight for selected text */
