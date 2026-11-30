@@ -91,9 +91,9 @@ export const register: Register = on => {
     // Boot prompt: a dim suggestion in the empty message box. Tab takes it, typing replaces it.
     $.ui.toast('Initializing… systems online.')
 
-    // Spoken welcome through the computer's own voice. Tries the smooth downloaded British voices first, then falls back to the default.
+    // Spoken welcome through the computer's own voice. Uses the Moira voice (best installed quality first), then falls back to the default.
     const welcome = 'Welcome, Jay. What are you working on today?'
-    const voices = ['Daniel (Premium)', 'Daniel (Enhanced)', 'Arthur (Premium)', 'Arthur (Enhanced)', 'Oliver (Premium)', 'Oliver (Enhanced)', 'Jamie (Premium)', 'Daniel']
+    const voices = ['Moira (Premium)', 'Moira (Enhanced)', 'Moira']
     const greet = async () => {
       for (const voice of voices) {
         try {
