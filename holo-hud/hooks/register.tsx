@@ -91,9 +91,21 @@ export const register: Register = on => {
     // Boot prompt: a dim suggestion in the empty message box. Tab takes it, typing replaces it.
     $.ui.toast('Initializing… systems online.')
 
-    // Spoken welcome through the computer's own voice (Daniel if installed, else the default). It plays alongside the intro.
-    const welcome = 'Welcome, Jay.'
-    void $.audio.speak(welcome, { voice: 'Daniel' }).catch(() => $.audio.speak(welcome).catch(() => undefined))
+    // Spoken welcome through the computer's own voice. Tries the smooth downloaded British voices first, then falls back to the default.
+    const welcome = 'Welcome, Jay. What are you working on today?'
+    const voices = ['Daniel (Premium)', 'Daniel (Enhanced)', 'Arthur (Premium)', 'Arthur (Enhanced)', 'Oliver (Premium)', 'Oliver (Enhanced)', 'Jamie (Premium)', 'Daniel']
+    const greet = async () => {
+      for (const voice of voices) {
+        try {
+          await $.audio.speak(welcome, { voice })
+          return
+        } catch {
+          // that voice is not installed, try the next one
+        }
+      }
+      await $.audio.speak(welcome).catch(() => undefined)
+    }
+    void greet()
     try {
       await $.prompt.suggest({ text: 'Run diagnostics, then brief me on what we are building today.' })
     } catch (error) {
