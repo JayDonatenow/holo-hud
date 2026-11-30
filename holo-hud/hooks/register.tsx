@@ -54,17 +54,31 @@ const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" pr
 <circle cx="800" cy="390" r="130" fill="url(#orb)"/>
 </svg>`
 
-// Messages: open text with no bubble or border.
-const open = { radius: 0, borderWidth: 0, padding: 6, backgroundColor: '#000000B3' } as const
+// Messages: soft glowing panels that fade out sideways, no hard boxes. Gold headings and tool rows, ice-blue for you, white for Claude.
+const glow = { radius: 0, borderWidth: 0, paddingX: 14, paddingY: 8 } as const
 
 const LOOK: ThemeSetArgs = {
   colors: theme,
   overrideColorScheme: 'dark',
   backdrop: { scene: 'holo-grid', glass: { blur: 6, tint: '#000000', opacity: 0.25 } },
   style: {
-    UserMessage: { ...open, color: '#9DBBFF' },
-    AssistantMessage: { ...open, color: '#F2F6FF' },
-    ToolUse: { radius: 0, borderWidth: 0, color: '#FFB347' },
+    Text: { fontFamily: ['sans'], fontSize: 15, lineHeight: 24, letterSpacing: 0.15 },
+    Heading: { color: '#FFD58A', fontWeight: 'semibold', letterSpacing: 0.5 },
+    UserMessage: {
+      ...glow,
+      color: '#BFD4FF',
+      backgroundColor: '#050A1ACC',
+      fill: { gradient: { angle: 90, stops: [{ at: 0, color: '#1F4FD870' }, { at: 0.55, color: '#1F4FD81C' }, { at: 1, color: '#1F4FD800' }] } },
+      shadow: { x: 0, y: 0, blur: 22, color: '#5B8CFF3A' },
+    },
+    AssistantMessage: {
+      ...glow,
+      color: '#F2F6FF',
+      backgroundColor: '#000000B3',
+      fill: { gradient: { angle: 90, stops: [{ at: 0, color: '#FFB34732' }, { at: 0.35, color: '#5B8CFF18' }, { at: 1, color: '#5B8CFF00' }] } },
+      shadow: { x: 0, y: 0, blur: 18, color: '#FFB34720' },
+    },
+    ToolUse: { color: '#FFB347', fontFamily: ['mono'], backgroundColor: '#000000B3', radius: 0, borderWidth: 0 },
   },
 }
 
