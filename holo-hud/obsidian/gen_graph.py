@@ -5,7 +5,7 @@ random.seed(8)
 ROOT = "Home"
 BRANCHES = [
     ("Projects", ["Vault setup", "Holo HUD theme"]),
-    ("Ideas", ["Idea inbox", "Someday ideas"]),
+    ("Ideas", ["Idea inbox", "Someday ideas", "Build software and sell it", "Make 1k"]),
     ("Roblox game", ["Gameplay loop", "Map design"]),
     ("Claude theme", ["Color palette", "Canvas styling"]),
 ]
@@ -34,9 +34,11 @@ def mark(key, label, size):
     n.update(label=label, s=size, hub=True)
 
 mark((4, 2, 2), ROOT, 26)
-spots = [(1, 1, 2), (3, 0, 2), (5, 4, 2), (7, 3, 2),      # branches
-         (0, 3, 1), (2, 4, 1), (2, 0, 1), (4, 0, 1),      # children of the first two branches
-         (6, 0, 1), (8, 1, 1), (6, 3, 1), (8, 4, 1)]      # children of the last two
+spots = [(1, 1, 2), (3, 0, 2), (5, 4, 2), (7, 3, 2),                  # branches
+         (0, 3, 1), (2, 4, 1),                                         # Projects
+         (2, 0, 1), (4, 0, 1), (3, 3, 0), (4, 4, 1),                   # Ideas
+         (6, 0, 1), (8, 1, 1),                                         # Roblox game
+         (6, 3, 1), (8, 4, 1)]                                         # Claude theme
 labels = [b for b, _ in BRANCHES] + [k for _, ks in BRANCHES for k in ks]
 # order the children so each sits near its branch: branch i -> children pairs
 kids = [k for _, ks in BRANCHES for k in ks]
