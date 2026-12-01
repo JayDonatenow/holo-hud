@@ -31,7 +31,7 @@ import {
 //   4-9s     the pixels drift together into a turning 3D sphere
 //   9-10.4s  the sphere hangs, glowing
 //   10.4s    it explodes; a soft flash and one ring
-//   10-18s   the pixels thin out as a lattice of white nodes and thin lines expands from the center
+//   10-18s   white dots pop in spreading outward from the centre, then each thin line grows from one dot to the next
 //   after    a calm network that sways slowly in 3D, with faint pulses of light along the lines
 
 const T0 = 10.4
@@ -45,13 +45,11 @@ const LINKS = NODES * 4
 
 const h1 = (n: number): number => fract(sin(n * 12.9898 + 4.1414) * 43758.5453)
 
-// where node n sits: a jittered 3D lattice that swells out from the center after the blast, then sways
+// where node n sits: a jittered 3D lattice that sways gently
 const nodeAt = (n: number, t: number): vec3 => {
   const ix = mod(n, NX)
   const iy = mod(floor(n / NX), NY)
   const iz = floor(n / (NX * NY))
-  const grow = smoothstep(T0 + 0.4, T0 + 9, t)
-  const k = mix(0.2, 1, grow)
   const jx = (h1(n * 3.1 + 1) - 0.5) * 0.09
   const jy = (h1(n * 3.1 + 2) - 0.5) * 0.09
   const jz = (h1(n * 3.1 + 3) - 0.5) * 0.12
@@ -61,7 +59,7 @@ const nodeAt = (n: number, t: number): vec3 => {
   const a = 0.35 * sin(t * 0.09) + 0.1
   const x1 = x0 * cos(a) + z0 * sin(a)
   const z1 = z0 * cos(a) - x0 * sin(a)
-  return vec3(x1 * k, y0 * k, z1 * k)
+  return vec3(x1, y0, z1)
 }
 
 // 720 square pixels. Scattered, then drawn into a turning sphere, then thrown outward in 3D.
@@ -169,20 +167,21 @@ const lines = shapes(
       ok = step(ix, NX - 2) * step(iy, NY - 2)
     }
     const keep = step(h1(e * 1.7 + 0.3), 0.8)
-    const grow = smoothstep(T0 + 1, T0 + 7, t)
-    if (ok * keep * grow < 0.5) {
-      return { hide: true }
-    }
     const pa = nodeAt(n, t)
     const pb = nodeAt(m, t)
-    const useB = step(0.5, vertex)
-    const p = mix(pa, pb, useB)
-    const w = clamp(1.8 - p.z * 0.9, 0.5, 4)
-    const depth = clamp(0.55 + p.z * 1.1, 0.15, 1)
+    const mid = length(vec2((pa.x + pb.x) * 0.5, (pa.y + pb.y) * 0.5))
+    const startAt = T0 + 4 + mid * 7 + 1.2 * h1(e * 2.9)
+    const prog = smoothstep(startAt, startAt + 1.6, t)
+    if (ok * keep < 0.5 || prog < 0.002) {
+      return { hide: true }
+    }
+    const reach = mix(pa, pb, mix(0, prog, step(0.5, vertex)))
+    const w = clamp(1.8 - reach.z * 0.9, 0.5, 4)
+    const depth = clamp(0.55 + reach.z * 1.1, 0.15, 1)
     return {
-      at: vec4((p.x * 2) / asp, p.y * 2, 0.5 * w, w),
+      at: vec4((reach.x * 2) / asp, reach.y * 2, 0.5 * w, w),
       size: 1.5,
-      a: vec4(vertex, grow * depth, h1(e * 5.3), 0.12 + 0.12 * h1(e * 9.1)),
+      a: vec4(vertex, depth, h1(e * 5.3), 0.12 + 0.12 * h1(e * 9.1)),
       b: vec4(1, 0, 0, 0),
     }
   },
@@ -202,18 +201,19 @@ const nodesPass = shapes(
   (_vertex, n) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
-    const grow = smoothstep(T0 + 0.6, T0 + 6, t)
-    if (grow < 0.02) {
+    const p = nodeAt(n, t)
+    const startN = T0 + 0.8 + length(vec2(p.x, p.y)) * 4.5 + 0.5 * h1(n * 4.7)
+    const grow = smoothstep(startN, startN + 0.7, t)
+    if (grow < 0.01) {
       return { hide: true }
     }
-    const p = nodeAt(n, t)
     const w = clamp(1.8 - p.z * 0.9, 0.5, 4)
     const depth = clamp(0.55 + p.z * 1.1, 0.15, 1)
     const hub = step(0.82, h1(n * 2.3 + 0.7))
     const twinkle = 0.75 + 0.25 * sin(t * 0.8 + n * 1.9)
     return {
       at: vec4((p.x * 2) / asp, p.y * 2, 0.5 * w, w),
-      size: clamp((4 + 5 * hub) * depth + 1, 2, 14),
+      size: clamp(((4 + 5 * hub) * depth + 1) * grow, 1, 14),
       a: vec4(grow * depth * twinkle * (0.8 + 0.5 * hub), 0, 0, 0),
       b: vec4(0, 0, 0, 0),
     }
@@ -242,7 +242,7 @@ const sky = picture(p => {
   const bang = vec3(vec3(1, 1, 1) * (flash + ring))
 
   // a very faint cool haze behind the network
-  const haze = exp(rr * -1.6) * 0.035 * smoothstep(T0 + 1, T0 + 9, t)
+  const haze = 0
   const mist = vec3(haze * 0.9, haze, haze * 1.08)
 
   // the pixels and the network, from the shape passes
