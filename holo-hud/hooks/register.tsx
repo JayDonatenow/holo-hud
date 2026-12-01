@@ -1,3 +1,4 @@
+// preview restart 1796093044
 import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
@@ -36,7 +37,7 @@ const rand = () => {
   return seed / 4294967296
 }
 
-// The still picture waits as long as the animated intro takes to reach the explosion, so it never shows early.
+// The still picture is hidden under a solid black cover that lifts after the animated intro would have reached the explosion, so it never shows early (a still draw keeps the cover, so it stays plain black).
 const LATE = 11
 const NX = 9
 const NY = 5
@@ -52,6 +53,8 @@ const style = `<style>
 @keyframes dot{from{opacity:0;transform:scale(0.2)}to{opacity:1;transform:scale(1)}}
 @keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
 .d{transform-box:fill-box;transform-origin:center}
+.cover{animation:uncover .01s linear forwards;animation-delay:${LATE}s}
+@keyframes uncover{to{opacity:0}}
 </style>`
 
 const links = grid
@@ -80,6 +83,7 @@ const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" pr
 <rect width="1600" height="900" fill="#000000"/>
 <g stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2">${links}</g>
 <g>${dots}</g>
+<rect class="cover" width="1600" height="900" fill="#000000"/>
 </svg>`
 
 // Messages: soft glowing panels that fade out sideways, no hard boxes. Gold headings and tool rows, ice-blue for you, white for Claude.
