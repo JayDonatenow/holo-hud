@@ -14,6 +14,7 @@ get() {
   if curl -fsSL "$url" -o "$dest"; then echo "added  $1"; else echo "FAILED $1"; fi
 }
 get "Second Brain.md" force
+get "second-brain.webp" force
 for f in "Inbox.md" "Areas.md" "Resources.md" "Archive.md" "Marketing.md" "Money.md" "Research.md" \
          "Build software and sell it.md" "Make 1k.md" "How this works.md" \
          "Templates/Business idea.md" "Templates/Project.md" "Templates/Daily note.md"; do

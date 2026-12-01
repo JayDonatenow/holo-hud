@@ -1,0 +1,105 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><canvas id="c" width="1280" height="720"></canvas>
+<script>
+const W=1280,H=720,c=document.getElementById('c'),ctx=c.getContext('2d');
+let seed=3;function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}
+function u(a,b){return a+(b-a)*rnd()}
+function gauss(){return (rnd()+rnd()+rnd()+rnd()-2)/0.58}
+const T=16,TAU=Math.PI*2;
+function sample(){
+ const t=rnd();
+ if(t<.8){const side=rnd()<.5?-1:1;for(;;){const v=[gauss(),gauss(),gauss()],l=Math.hypot(...v)||1,d=[v[0]/l,v[1]/l,v[2]/l];
+   const th=Math.atan2(d[2],d[0]),ph=Math.acos(d[1]);const fold=1+.075*Math.sin(7*th+2*ph)*Math.sin(6*ph)+.04*Math.sin(11*th);
+   const r=(rnd()<.8?u(.93,1.0):u(.55,.9))*fold;let x=side*88+d[0]*r*170,y=-10+d[1]*r*150,z=d[2]*r*215;
+   if(Math.abs(x)<9)continue;if(y>0)y*=.82;return [x,y,z]}}
+ if(t<.93){const v=[gauss(),gauss(),gauss()],l=Math.hypot(...v)||1,r=rnd()<.8?u(.92,1.02):u(.5,.9);
+   const th=Math.atan2(v[2],v[0]);const f=1+.09*Math.sin(9*th);return [v[0]/l*r*f*105,118+v[1]/l*r*f*62,-165+v[2]/l*r*f*72]}
+ const k=rnd();return [u(-14,14)+Math.sin(k*3)*8,112+k*150,-118+k*28+u(-12,12)]}
+const nodes=[];for(let i=0;i<470;i++){const p=sample();nodes.push({x:p[0],y:p[1],z:p[2],s:u(1.7,3),label:null,hub:0,ph:rnd()*TAU})}
+// hubs sit in real brain regions on the near side (x<0). front = +z, top = -y.
+const REG=[
+ ['SECOND BRAIN',0,-12,0,1,10],
+ ['PROJECTS',-95,-125,95,2,7],['AREAS',-100,-135,-15,2,7],['IDEAS',-110,-30,150,2,7],['RESOURCES',-120,28,60,2,7],['INBOX',-100,-12,-170,2,7],['ARCHIVE',-80,100,-178,2,7],
+ ['HOLO HUD THEME',-95,-100,-150,3,4.6],['ROBLOX GAME',-90,-85,150,3,4.6],['MONEY',-100,-92,-110,3,4.6],['BUILD SOFTWARE AND SELL IT',-85,-58,-60,3,4.6],
+ ['MARKETING',-85,18,-110,3,4.6],['MAKE 1K',-100,58,-120,3,4.6],['RESEARCH',-110,70,125,3,4.6]];
+const used=new Set(),hid={},rects=[];
+const need=(l,s)=>({w:(l.length*(s>=10?11:s>=7?10:8.6)+34)/1.18,h:17});
+function clash(z,y,r){for(const q of rects){if(z<q.z1+0&&z+r.w>q.z0&&Math.abs(y-q.y)<(r.h+q.h)/1.0)return true}return false}
+for(const [l,x,y,z,lv,s] of REG){
+ const r=need(l,s);let best=-1,bd=1e18;
+ const cand=nodes.map((n,i)=>[i,n]).filter(([i,n])=>!used.has(i)&&(lv==1||n.x<-55));
+ for(const [i,n] of cand){const d=(n.x-x)**2+(n.y-y)**2+(n.z-z)**2;if(d<bd&&!clash(n.z,n.y,r)){bd=d;best=i}}
+ if(best<0){best=cand.sort((a,b)=>((a[1].x-x)**2+(a[1].y-y)**2+(a[1].z-z)**2)-((b[1].x-x)**2+(b[1].y-y)**2+(b[1].z-z)**2))[0][0]}
+ used.add(best);const n=nodes[best];n.label=l;n.hub=lv;n.s=s;hid[l]=best;rects.push({z0:n.z-8,z1:n.z+r.w,y:n.y,h:r.h})}
+nodes[hid['SECOND BRAIN']].x=0;nodes[hid['SECOND BRAIN']].y=-12;nodes[hid['SECOND BRAIN']].z=0;
+const edges=[],seen=new Set();
+nodes.forEach((n,i)=>{const d=nodes.map((m,j)=>[j==i?1e18:(n.x-m.x)**2+(n.y-m.y)**2+(n.z-m.z)**2,j]).sort((a,b)=>a[0]-b[0]);
+ const k=n.hub?3:2;for(let q=0;q<k;q++){const j=d[q][1],key=i<j?i+','+j:j+','+i;if(!seen.has(key)&&d[q][0]<62*62){seen.add(key);edges.push([i,j,0])}}});
+const tree={'SECOND BRAIN':['IDEAS','PROJECTS','AREAS','RESOURCES','INBOX','ARCHIVE'],'INBOX':['BUILD SOFTWARE AND SELL IT','MAKE 1K'],'PROJECTS':['ROBLOX GAME','HOLO HUD THEME'],'AREAS':['MARKETING','MONEY'],'RESOURCES':['RESEARCH']};
+for(const p in tree)for(const k of tree[p])edges.push([hid[p],hid[k],1]);
+const adj=nodes.map(()=>[]);edges.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a)});
+const dist=nodes.map(()=>-1);{const q=[hid['SECOND BRAIN']];dist[q[0]]=0;for(let h=0;h<q.length;h++){const i=q[h];for(const j of adj[i])if(dist[j]<0){dist[j]=dist[i]+1;q.push(j)}}}
+nodes.forEach((n,i)=>{if(dist[i]<0)dist[i]=12});const MAXD=Math.max(...dist);
+// rising square pixels
+const bits=[];for(let i=0;i<70;i++)bits.push({r:u(15,170),a:rnd()*TAU,sp:u(.4,1),off:rnd(),sz:u(2,3.4),sw:u(.4,1)});
+const off=document.createElement('canvas');off.width=W;off.height=H;const o=off.getContext('2d');
+const CAMZ=1.18,BASEY=285;
+function proj(x,y,z,t){const ay=Math.PI/2+0.42*Math.sin(TAU*t/T),ax=-0.14;
+ const x1=x*Math.cos(ay)+z*Math.sin(ay),z1=z*Math.cos(ay)-x*Math.sin(ay);
+ const y1=y*Math.cos(ax)-z1*Math.sin(ax),z2=y*Math.sin(ax)+z1*Math.cos(ax);const f=1100/(1100-z2),sc=f*CAMZ;return {x:W/2+10+x1*sc,y:H/2-58+y1*sc,z:z2,f:sc}}
+const fog=z=>Math.max(.12,Math.min(1,.62+z/330));
+function ring(rad,y,t,alpha,w){o.strokeStyle=`rgba(255,255,255,${alpha})`;o.lineWidth=w;o.beginPath();for(let i=0;i<=72;i++){const a=i/72*TAU,p=proj(Math.cos(a)*rad,y,Math.sin(a)*rad-100,t);i?o.lineTo(p.x,p.y):o.moveTo(p.x,p.y)}o.stroke()}
+function frame(t){
+ o.globalCompositeOperation='source-over';o.fillStyle='#000';o.fillRect(0,0,W,H);o.globalCompositeOperation='lighter';
+ const cx=W/2+10,cy=H/2-58;
+ // HUD: slowly turning gauge ring and counter-rotating arcs behind the brain
+ {const R0=336,rot=TAU*t/T;o.lineWidth=1;
+  for(let i=0;i<120;i++){const a=i/120*TAU+rot*.25,L=i%10==0?13:6;o.strokeStyle=`rgba(255,255,255,${i%10==0?.34:.16})`;o.beginPath();o.moveTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0*.93);o.lineTo(cx+Math.cos(a)*(R0+L),cy+Math.sin(a)*(R0+L)*.93);o.stroke()}
+  o.strokeStyle='rgba(255,255,255,.2)';for(let k=0;k<3;k++){o.beginPath();o.ellipse(cx,cy,R0-16,(R0-16)*.93,0,-rot*.5+k*2.09,-rot*.5+k*2.09+.9);o.stroke()}}
+ // corner brackets and a small readout
+ o.strokeStyle='rgba(255,255,255,.34)';o.lineWidth=1.2;const m=26,L=34;
+ [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,dx,dy])=>{o.beginPath();o.moveTo(x,y+dy*L);o.lineTo(x,y);o.lineTo(x+dx*L,y);o.stroke()});
+ o.globalCompositeOperation='source-over';o.font='600 11px Futura, "Avenir Next", Arial, sans-serif';o.letterSpacing='2.5px';o.fillStyle='rgba(255,255,255,.75)';o.textBaseline='alphabetic';
+ o.fillText('SECOND BRAIN',m+6,H-m-26);o.fillStyle='rgba(255,255,255,.5)';o.fillText('14 NOTES  /  ONLINE',m+6,H-m-8);o.globalCompositeOperation='lighter';
+ // hologram base
+ // hologram base: a heartbeat every 2 seconds swells and brightens the rings, with waves spreading out in rhythm
+ {const ph=(t/2)%1,beat=Math.exp(-(((ph-.08)/.07)**2))+.55*Math.exp(-(((ph-.27)/.09)**2));
+  const pc=proj(0,BASEY,-100,t),ex=pc.f*250;
+  o.save();o.translate(pc.x,pc.y);o.scale(1,.2);const bgl=o.createRadialGradient(0,0,0,0,0,ex*(1+.05*beat));bgl.addColorStop(0,`rgba(255,255,255,${.1+.3*beat})`);bgl.addColorStop(.6,`rgba(255,255,255,${.04+.1*beat})`);bgl.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=bgl;o.beginPath();o.arc(0,0,ex*(1+.05*beat),0,TAU);o.fill();o.restore();
+  const sw=1+.05*beat;ring(250*sw,BASEY,t,.3+.4*beat,1.2+.8*beat);ring(185*sw,BASEY,t,.24+.4*beat,1.1+.7*beat);ring(120*sw,BASEY,t,.2+.45*beat,1+.7*beat);
+  for(let k=0;k<3;k++){const q=((t/2+k/3)%1);ring(20+q*270,BASEY,t,.6*(1-q)*(1-q)+.04,1+1.1*(1-q))}
+  // a thin pulse of light rising from the base up the stem
+  const sp=proj(0,BASEY,-100,t),tp=proj(0,170,-100,t),lg=o.createLinearGradient(0,sp.y,0,tp.y);lg.addColorStop(0,`rgba(255,255,255,${.12+.5*beat})`);lg.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=lg;o.fillRect(sp.x-1,tp.y,2,sp.y-tp.y)}
+ // orbit ring with lights travelling around the brain
+ {o.strokeStyle='rgba(255,255,255,.2)';o.lineWidth=1;o.beginPath();for(let i=0;i<=90;i++){const a=i/90*TAU,p=proj(Math.cos(a)*300,-20+Math.sin(a)*40,Math.sin(a)*300,t);i?o.lineTo(p.x,p.y):o.moveTo(p.x,p.y)}o.stroke();
+  for(let k=0;k<2;k++){const a=TAU*(t/8+k*.5),p=proj(Math.cos(a)*300,-20+Math.sin(a)*40,Math.sin(a)*300,t),g=o.createRadialGradient(p.x,p.y,0,p.x,p.y,10);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=g;o.beginPath();o.arc(p.x,p.y,10,0,TAU);o.fill()}}
+ const P=nodes.map(n=>proj(n.x+2.5*Math.sin(TAU*t/T+n.ph),n.y+2.5*Math.cos(TAU*t/T+n.ph),n.z,t));
+ // chain reaction: a wave of light leaves the core every 4 seconds and runs through the network
+ const wave=((t/4)%1)*(MAXD+3)-.5,hit=d=>Math.exp(-(((d-wave)/1.1)**2));
+ // scan beam
+ const by=-190+((t/(T/2))%1)*470,bp=proj(0,by,0,t);
+ const sg=o.createLinearGradient(cx-420,0,cx+420,0);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.5)');sg.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=sg;o.fillRect(cx-420,bp.y-1,840,2);
+ const sg2=o.createLinearGradient(0,bp.y-34,0,bp.y+34);sg2.addColorStop(0,'rgba(255,255,255,0)');sg2.addColorStop(.5,'rgba(255,255,255,.06)');sg2.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=sg2;o.fillRect(cx-420,bp.y-34,840,68);
+ for(const [a,b,h] of edges){if(h)continue;const A=P[a],B=P[b],fg=fog((A.z+B.z)/2),w=hit((dist[a]+dist[b])/2);o.strokeStyle=`rgba(255,255,255,${Math.min(1,.4*fg+.38*w*fg)})`;o.lineWidth=.9+.6*w;o.beginPath();o.moveTo(A.x,A.y);o.lineTo(B.x,B.y);o.stroke()}
+ for(const [a,b,h] of edges){if(!h)continue;const A=P[a],B=P[b],fg=fog((A.z+B.z)/2);
+  o.strokeStyle=`rgba(255,255,255,${.7*fg})`;o.lineWidth=1.3;o.shadowColor='rgba(255,255,255,.8)';o.shadowBlur=7;o.beginPath();o.moveTo(A.x,A.y);o.lineTo(B.x,B.y);o.stroke();o.shadowBlur=0;
+  for(let s=0;s<3;s++){const q=((t/4+s/3+(a*.137+b*.071))%1),px=A.x+(B.x-A.x)*q,py=A.y+(B.y-A.y)*q;
+   const g=o.createRadialGradient(px,py,0,px,py,6);g.addColorStop(0,`rgba(255,255,255,${.9*fg})`);g.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=g;o.beginPath();o.arc(px,py,6,0,TAU);o.fill()}}
+ const order=nodes.map((n,i)=>i).sort((i,j)=>P[j].z-P[i].z);
+ for(const i of order){const n=nodes[i],p=P[i],fg=fog(p.z),boost=Math.exp(-(((n.y-by)/20)**2)),w=hit(dist[i]),r=n.s*p.f*(1+.18*boost+.12*w),tw=n.hub?1:.8+.2*Math.sin(TAU*3*t/T+n.ph),rg=r*(n.hub?3.4:3.6);
+  const base=n.hub?.17:.28;
+  let g=o.createRadialGradient(p.x,p.y,0,p.x,p.y,rg);g.addColorStop(0,`rgba(255,255,255,${Math.min(1,(base*tw+.22*boost+.24*w))*fg})`);g.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=g;o.beginPath();o.arc(p.x,p.y,rg,0,TAU);o.fill();
+  const body=n.hub?.72:1;
+  g=o.createRadialGradient(p.x-r*.3,p.y-r*.35,0,p.x,p.y,r);g.addColorStop(0,`rgba(255,255,255,${fg*body})`);g.addColorStop(.6,`rgba(225,229,238,${.9*fg*body})`);g.addColorStop(1,`rgba(140,148,164,${.85*fg*body})`);o.fillStyle=g;o.beginPath();o.arc(p.x,p.y,r,0,TAU);o.fill();
+  if(n.hub){ // thin orbit ring instead of a big flare
+   const rr=r*(n.hub==1?2.5:2.4);o.strokeStyle=`rgba(255,255,255,${(.5+.3*w)*fg})`;o.lineWidth=1;o.setLineDash([6,5]);o.lineDashOffset=-t*8*(i%2?1:-1);o.beginPath();o.arc(p.x,p.y,rr,0,TAU);o.stroke();o.setLineDash([])}}
+ // tiny square pixels rising from the base through the brain
+ for(const b of bits){const q=((t/T*2*b.sp+b.off)%1),ang=b.a+t*.35*b.sw,y=BASEY-q*(BASEY+175),rad=b.r*(.55+.45*q),p=proj(Math.cos(ang)*rad,y,Math.sin(ang)*rad,t),al=Math.sin(q*Math.PI)*fog(p.z)*.85;
+  o.fillStyle=`rgba(255,255,255,${al})`;const z=b.sz*p.f/1.18;o.fillRect(p.x-z/2,p.y-z/2,z,z)}
+ o.globalCompositeOperation='source-over';
+ for(const i of order){const n=nodes[i];if(!n.label)continue;const p=P[i],fg=Math.pow(fog(p.z),1.5),size=(n.hub==1?17:n.hub==2?14:11.5)*Math.min(1.2,p.f);
+  o.font=`600 ${size}px Futura, "Avenir Next", "Helvetica Neue", Arial, sans-serif`;o.letterSpacing='2.4px';o.textBaseline='middle';o.shadowColor='rgba(255,255,255,.6)';o.shadowBlur=8;o.fillStyle=`rgba(255,255,255,${.92*fg})`;o.fillText(n.label,p.x+n.s*p.f*(n.hub?2.7:1)+10,p.y);o.shadowBlur=0}
+ ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.drawImage(off,0,0);
+ ctx.globalCompositeOperation='lighter';ctx.filter='blur(6px)';ctx.globalAlpha=.45;ctx.drawImage(off,0,0);ctx.filter='none';ctx.globalAlpha=1;
+ const vg=ctx.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.65)');ctx.globalCompositeOperation='source-over';ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
+window.frame=frame;frame(0);
+</script>

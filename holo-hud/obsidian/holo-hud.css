@@ -364,3 +364,10 @@ input[type="checkbox"]:checked {
 .sb-home .inline-title { display: none !important; }
 .hg-t { pointer-events: auto; text-decoration: none !important; cursor: pointer; }
 .hg-t:hover { color: #ffffff; text-shadow: 0 0 14px #ffffff, 0 0 26px rgba(255, 255, 255, 0.8); }
+
+/* Second brain home: the animated brain picture floats on black, with a row of links under it. */
+.sb-home img { display: block; width: 100%; max-width: 1100px; height: auto; margin: 0 auto; }
+.sb-home p { text-align: center; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.9em; }
+.sb-home .metadata-container, .sb-home .frontmatter-container,
+.markdown-source-view.sb-home .metadata-container, .markdown-preview-view.sb-home .frontmatter-container { display: none !important; }
+
