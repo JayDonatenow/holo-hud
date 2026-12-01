@@ -29,29 +29,43 @@ const PERSONA = [
   'Clarity and correctness always come first; never let the style hide information, and never claim to be a fictional character.',
 ].join(' ')
 
-// Fallback picture, shown where the shader cannot play: a still orb in a field of stars.
+// Fallback picture, shown where the shader cannot play: a still black and white network.
 let seed = 23
 const rand = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296
   return seed / 4294967296
 }
 
-const PALETTE = ['#FFFFFF', '#FFFFFF', '#A8C4FF', '#FFFFFF', '#FFE2A8', '#C9DBFF', '#FFFFFF', '#FFC48A']
+const NX = 9
+const NY = 5
+const grid = Array.from({ length: NX * NY }, (_, n) => {
+  const ix = n % NX
+  const iy = Math.floor(n / NX)
+  return { x: 800 + (ix - 4) * 150 + (rand() - 0.5) * 60, y: 450 + (iy - 2) * 135 + (rand() - 0.5) * 50, hub: rand() > 0.82 }
+})
 
-const dots = Array.from({ length: 140 }, (_, i) => {
-  const depth = rand()
-  return `<circle cx="${Math.round(rand() * 1600)}" cy="${Math.round(rand() * 900)}" r="${(0.5 + depth * 1.6).toFixed(1)}" fill="${PALETTE[i % PALETTE.length]}" opacity="${(0.3 + depth * 0.65).toFixed(2)}"/>`
-}).join('')
+const links = grid
+  .flatMap((p, n) => {
+    const ix = n % NX
+    const iy = Math.floor(n / NX)
+    const out: string[] = []
+    if (ix < NX - 1 && rand() < 0.85) out.push(`<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${grid[n + 1]!.x.toFixed(0)}" y2="${grid[n + 1]!.y.toFixed(0)}"/>`)
+    if (iy < NY - 1 && rand() < 0.85) out.push(`<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${grid[n + NX]!.x.toFixed(0)}" y2="${grid[n + NX]!.y.toFixed(0)}"/>`)
+    if (ix < NX - 1 && iy < NY - 1 && rand() < 0.4) out.push(`<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${grid[n + NX + 1]!.x.toFixed(0)}" y2="${grid[n + NX + 1]!.y.toFixed(0)}"/>`)
+    return out
+  })
+  .join('')
+
+const dots = grid.map(p => `<circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${p.hub ? 5 : 3}" fill="#ffffff" opacity="${p.hub ? 0.95 : 0.7}"/>`).join('')
 
 const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
-<radialGradient id="orb" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#E4E9F2"/><stop offset="1" stop-color="#6E7686"/></radialGradient>
-<radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
+<radialGradient id="haze" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="1600" height="900" fill="#000000"/>
+<ellipse cx="800" cy="450" rx="700" ry="380" fill="url(#haze)"/>
+<g stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.2">${links}</g>
 <g>${dots}</g>
-<circle cx="800" cy="390" r="300" fill="url(#halo)"/>
-<circle cx="800" cy="390" r="130" fill="url(#orb)"/>
 </svg>`
 
 // Messages: soft glowing panels that fade out sideways, no hard boxes. Gold headings and tool rows, ice-blue for you, white for Claude.
@@ -60,25 +74,25 @@ const glow = { radius: 0, borderWidth: 0, paddingX: 14, paddingY: 8 } as const
 const LOOK: ThemeSetArgs = {
   colors: theme,
   overrideColorScheme: 'dark',
-  backdrop: { scene: 'holo-grid', glass: { blur: 6, tint: '#000000', opacity: 0.25 } },
+  backdrop: { scene: 'holo-grid', glass: { blur: 0, tint: '#000000', opacity: 0.05 } },
   style: {
     Text: { fontFamily: ['sans'], fontSize: 15, lineHeight: 24, letterSpacing: 0.15 },
     Heading: { color: '#FFD58A', fontWeight: 'semibold', letterSpacing: 0.5 },
     UserMessage: {
       ...glow,
       color: '#BFD4FF',
-      backgroundColor: '#050A1ACC',
+      backgroundColor: '#050A1A8C',
       fill: { gradient: { angle: 90, stops: [{ at: 0, color: '#1F4FD870' }, { at: 0.55, color: '#1F4FD81C' }, { at: 1, color: '#1F4FD800' }] } },
       shadow: { x: 0, y: 0, blur: 22, color: '#5B8CFF3A' },
     },
     AssistantMessage: {
       ...glow,
       color: '#F2F6FF',
-      backgroundColor: '#000000B3',
+      backgroundColor: '#00000073',
       fill: { gradient: { angle: 90, stops: [{ at: 0, color: '#FFB34732' }, { at: 0.35, color: '#5B8CFF18' }, { at: 1, color: '#5B8CFF00' }] } },
       shadow: { x: 0, y: 0, blur: 18, color: '#FFB34720' },
     },
-    ToolUse: { color: '#FFB347', fontFamily: ['mono'], backgroundColor: '#000000B3', radius: 0, borderWidth: 0 },
+    ToolUse: { color: '#FFB347', fontFamily: ['mono'], backgroundColor: '#00000073', radius: 0, borderWidth: 0 },
   },
 }
 
@@ -159,7 +173,7 @@ export const register: Register = on => {
 
     return (
       <Shader module="./orb.ts">
-        <Svg source={SCENE} alt="A white orb floating in the dark, leading to a field of a field of stars" />
+        <Svg source={SCENE} alt="A calm black and white network of small points joined by thin lines" />
       </Shader>
     )
   })
