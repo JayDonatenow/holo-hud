@@ -1,16 +1,15 @@
 import {
-  atan,
+  abs,
   buffer,
   clamp,
   cos,
-  dot,
   exp,
   floor,
   fract,
   length,
-  log,
   max,
   mix,
+  mod,
   normalize,
   picture,
   pow,
@@ -27,86 +26,42 @@ import {
   vec4,
 } from 'claude-code/shader'
 
-// Boot sequence, about 28 seconds:
+// Boot sequence, black and white, about 25 seconds:
 //   0-4s     black; tiny square pixels fade in and float
 //   4-9s     the pixels drift together into a turning 3D sphere
 //   9-10.4s  the sphere hangs, glowing
 //   10.4s    it explodes; a soft flash and one ring
-//   10-18s   the pixels thin out as a vast tilted galaxy fades up, with deep star layers rushing past
-//   after    a slow, calm drift
+//   10-18s   the pixels thin out as a lattice of white nodes and thin lines expands from the center
+//   after    a calm network that sways slowly in 3D, with faint pulses of light along the lines
 
 const T0 = 10.4
-// Seconds of black before the intro begins (0 starts it right away).
 const DELAY = 0
 const PIXELS = 720
+const NX = 9
+const NY = 5
+const NZ = 4
+const NODES = NX * NY * NZ
+const LINKS = NODES * 4
 
-const hash = (p: vec2): number => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 const h1 = (n: number): number => fract(sin(n * 12.9898 + 4.1414) * 43758.5453)
 
-const vnoise = (p: vec2): number => {
-  const i = floor(p)
-  const f = vec2(fract(p.x), fract(p.y))
-  const u = vec2(f.x * f.x * (3 - 2 * f.x), f.y * f.y * (3 - 2 * f.y))
-  const a = hash(i)
-  const b = hash(vec2(i.x + 1, i.y))
-  const c = hash(vec2(i.x, i.y + 1))
-  const d = hash(vec2(i.x + 1, i.y + 1))
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y)
-}
-
-// Deep layers of stars flying out of the center, in natural star colors.
-const starfield = (q: vec2, travel: number, density: number): vec3 => {
-  let acc = vec3(0, 0, 0)
-
-  for (let i = 0; i < 5; i++) {
-    const z = fract(i / 5 + travel)
-    const cyc = floor(i / 5 + travel)
-    const sc = mix(32, 3.2, z)
-    const g = vec2(q.x * sc + cyc * 7.7 + i * 13.1, q.y * sc + cyc * 3.1 + i * 5.7)
-    const id = floor(g)
-    const f = vec2(fract(g.x) - 0.5, fract(g.y) - 0.5)
-    const o = vec2((hash(id) - 0.5) * 0.7, (hash(vec2(id + 7.3)) - 0.5) * 0.7)
-    const dd = length(vec2(f - o))
-    const present = step(1 - density, hash(vec2(id + 1.7)))
-    const mag = 0.35 + 0.65 * pow(hash(vec2(id + 3.1)), 3)
-    const fade = smoothstep(0, 0.15, z) * (1 - smoothstep(0.75, 1, z))
-    const tw = 0.75 + 0.25 * sin(time * (1 + 3 * hash(vec2(id + 5.5))) + hash(id) * 40)
-    const core = smoothstep(0.09, 0, dd) + 0.0025 / (dd * dd + 0.002)
-    const hue = hash(vec2(id + 9.1))
-    const cool = vec3(mix(0.62, 1, smoothstep(0, 0.4, hue)), mix(0.76, 1, smoothstep(0, 0.4, hue)), 1)
-    const warm = vec3(1, mix(1, 0.8, smoothstep(0.4, 0.85, hue)), mix(1, 0.55, smoothstep(0.4, 0.85, hue)))
-    const tint = vec3(mix(cool, warm, smoothstep(0.35, 0.6, hue)))
-    acc = vec3(acc + tint * (core * mag * present * fade * tw))
-  }
-
-  return acc
-}
-
-// A tilted spiral galaxy: bright gold core, blue-white arms, dust lanes, fine star grain.
-const galaxy = (q: vec2, t: number, zoom: number): vec3 => {
-  const s = vec2(q.x / zoom, q.y / zoom)
-  const ca = cos(0.45)
-  const sa = sin(0.45)
-  const rx = s.x * ca + s.y * sa
-  const ry = (s.y * ca - s.x * sa) / 0.42
-  const r = length(vec2(rx, ry))
-  const th = atan(ry, rx) - t * 0.03
-  const wind = 2 * (th - 1.7 * log(r + 0.06))
-  const arms = 0.5 + 0.5 * cos(wind)
-  const lanes = smoothstep(0.55, 0.98, 0.5 + 0.5 * cos(wind - 0.9))
-  const disc = exp(r * -4.2)
-  const bulge = exp(r * r * -70) * 1.5 + exp(r * -9) * 0.5
-  const dust = vnoise(vec2(rx * 11 + 3, ry * 11)) * 0.6 + vnoise(vec2(rx * 27, ry * 27 + 5)) * 0.4
-  const veil = 1 - 0.75 * lanes * dust * smoothstep(0.02, 0.22, r)
-  const grain = hash(floor(vec2(rx * 130, ry * 130)))
-  const sparkle = smoothstep(0.972, 1, grain) * (0.2 + arms) * disc * 3.2
-  const knots = pow(vnoise(vec2(rx * 19 + 8, ry * 19)), 3) * arms * disc * 1.1
-  const core = vec3(1.0, 0.82, 0.52)
-  const outer = vec3(0.55, 0.72, 1.0)
-  const tint = vec3(mix(core, outer, smoothstep(0.03, 0.34, r)))
-  const body = vec3(tint * (bulge + disc * arms * 0.7) * veil + vec3(0.9, 0.95, 1) * (sparkle + knots * 0.5))
-  const halo = exp(length(vec2(s.x * 0.8, s.y * 1.3)) * -2.4) * 0.07
-  return vec3(body + vec3(0.4, 0.55, 0.9) * halo)
+// where node n sits: a jittered 3D lattice that swells out from the center after the blast, then sways
+const nodeAt = (n: number, t: number): vec3 => {
+  const ix = mod(n, NX)
+  const iy = mod(floor(n / NX), NY)
+  const iz = floor(n / (NX * NY))
+  const grow = smoothstep(T0 + 0.4, T0 + 9, t)
+  const k = mix(0.2, 1, grow)
+  const jx = (h1(n * 3.1 + 1) - 0.5) * 0.09
+  const jy = (h1(n * 3.1 + 2) - 0.5) * 0.09
+  const jz = (h1(n * 3.1 + 3) - 0.5) * 0.12
+  const x0 = (ix - (NX - 1) / 2) * 0.19 + jx + 0.012 * sin(t * 0.31 + n)
+  const y0 = (iy - (NY - 1) / 2) * 0.19 + jy + 0.012 * cos(t * 0.27 + n * 1.3)
+  const z0 = (iz - (NZ - 1) / 2) * 0.2 + jz + 0.015 * sin(t * 0.23 + n * 0.7)
+  const a = 0.35 * sin(t * 0.09) + 0.1
+  const x1 = x0 * cos(a) + z0 * sin(a)
+  const z1 = z0 * cos(a) - x0 * sin(a)
+  return vec3(x1 * k, y0 * k, z1 * k)
 }
 
 // 720 square pixels. Scattered, then drawn into a turning sphere, then thrown outward in 3D.
@@ -187,6 +142,89 @@ const pixels = shapes(
   spot => vec4(spot.a.x * spot.a.w * spot.b.x * 1.8, spot.a.y * spot.a.w * spot.b.x * 1.8, spot.a.z * spot.a.w * spot.b.x * 1.8, spot.a.w * spot.b.x),
 )
 
+
+// thin lines between neighbouring nodes, with faint pulses of light travelling along them
+const lines = shapes(
+  { count: 2, instances: LINKS, cover: 1, draw: 'lines', into: dust, blend: 'add' },
+  (vertex, e) => {
+    const t = max(time - DELAY, 0)
+    const asp = size.x / size.y
+    const dir = mod(e, 4)
+    const n = floor(e / 4)
+    const ix = mod(n, NX)
+    const iy = mod(floor(n / NX), NY)
+    const iz = floor(n / (NX * NY))
+    let m = n + 1
+    let ok = step(ix, NX - 2)
+    if (dir > 0.5) {
+      m = n + NX
+      ok = step(iy, NY - 2)
+    }
+    if (dir > 1.5) {
+      m = n + NX * NY
+      ok = step(iz, NZ - 2)
+    }
+    if (dir > 2.5) {
+      m = n + NX + 1
+      ok = step(ix, NX - 2) * step(iy, NY - 2)
+    }
+    const keep = step(h1(e * 1.7 + 0.3), 0.8)
+    const grow = smoothstep(T0 + 1, T0 + 7, t)
+    if (ok * keep * grow < 0.5) {
+      return { hide: true }
+    }
+    const pa = nodeAt(n, t)
+    const pb = nodeAt(m, t)
+    const useB = step(0.5, vertex)
+    const p = mix(pa, pb, useB)
+    const w = clamp(1.8 - p.z * 0.9, 0.5, 4)
+    const depth = clamp(0.55 + p.z * 1.1, 0.15, 1)
+    return {
+      at: vec4((p.x * 2) / asp, p.y * 2, 0.5 * w, w),
+      size: 1.5,
+      a: vec4(vertex, grow * depth, h1(e * 5.3), 0.12 + 0.12 * h1(e * 9.1)),
+      b: vec4(1, 0, 0, 0),
+    }
+  },
+  spot => {
+    const along = spot.a.x
+    const phase = fract(time * spot.a.w + spot.a.z)
+    const d = abs(along - phase)
+    const pulse = exp(d * d * -160)
+    const level = spot.a.y * (0.2 + 0.95 * pulse)
+    return vec4(level, level, level, level)
+  },
+)
+
+// the nodes: soft round points, a few larger hubs
+const nodesPass = shapes(
+  { count: 1, instances: NODES, cover: 1, draw: 'points', into: dust, blend: 'add' },
+  (_vertex, n) => {
+    const t = max(time - DELAY, 0)
+    const asp = size.x / size.y
+    const grow = smoothstep(T0 + 0.6, T0 + 6, t)
+    if (grow < 0.02) {
+      return { hide: true }
+    }
+    const p = nodeAt(n, t)
+    const w = clamp(1.8 - p.z * 0.9, 0.5, 4)
+    const depth = clamp(0.55 + p.z * 1.1, 0.15, 1)
+    const hub = step(0.82, h1(n * 2.3 + 0.7))
+    const twinkle = 0.75 + 0.25 * sin(t * 0.8 + n * 1.9)
+    return {
+      at: vec4((p.x * 2) / asp, p.y * 2, 0.5 * w, w),
+      size: clamp((4 + 5 * hub) * depth + 1, 2, 14),
+      a: vec4(grow * depth * twinkle * (0.8 + 0.5 * hub), 0, 0, 0),
+      b: vec4(0, 0, 0, 0),
+    }
+  },
+  spot => {
+    const d = length(vec2(spot.coord.x - 0.5, spot.coord.y - 0.5)) * 2
+    const dot = (1 - smoothstep(0.35, 1, d)) * spot.a.x
+    return vec4(dot, dot, dot, dot)
+  },
+)
+
 const sky = picture(p => {
   const asp = size.x / size.y
   const q = vec2((p.uv.x - 0.5) * asp, p.uv.y - 0.5)
@@ -194,34 +232,26 @@ const sky = picture(p => {
   const te = max(t - T0, 0)
   const live = step(T0, t)
 
-  // deep stars: faint and still while it builds, rushing out after the burst
-  const burst = smoothstep(T0, T0 + 7, t)
-  const travel = 0.01 * t + 1.8 * burst * burst
-  const density = 0.3 + 0.45 * smoothstep(T0, T0 + 8, t)
-  const starGain = 0.08 * smoothstep(1.5, 5, t) + 0.92 * smoothstep(T0, T0 + 8, t)
-  const stars = vec3(starfield(q, travel, density) * starGain)
-
-  // the galaxy fades up from a small, distant shape and settles
-  const gGain = smoothstep(T0 + 0.6, T0 + 8, t)
-  const zoom = mix(0.16, 1, smoothstep(T0, T0 + 10, t)) * (1 + 0.002 * t)
-  const gal = vec3(galaxy(q, t, zoom) * gGain * 1.15)
-
   // the glow while the sphere hangs, then the flash and one ring
   const rr = length(q)
   const build = smoothstep(5.5, 9.5, t) * (1 - live)
-  const glow = vec3(vec3(0.95, 0.9, 0.8) * (exp(rr * -8) * build * 0.55))
+  const glow = vec3(vec3(1, 1, 1) * (exp(rr * -8) * build * 0.5))
   const flash = exp(te * -4) * live * exp(rr * rr * -9) * 1.1
   const ringR = 0.9 * (1 - exp(te * -0.9))
   const ring = exp(pow((rr - ringR) / 0.014, 2) * -1) * exp(te * -0.7) * live * 0.45
-  const bang = vec3(vec3(1, 0.92, 0.8) * (flash + ring))
+  const bang = vec3(vec3(1, 1, 1) * (flash + ring))
 
-  // the pixels, from the shape pass
+  // a very faint cool haze behind the network
+  const haze = exp(rr * -1.6) * 0.035 * smoothstep(T0 + 1, T0 + 9, t)
+  const mist = vec3(haze * 0.9, haze, haze * 1.08)
+
+  // the pixels and the network, from the shape passes
   const specks = dust.sample(p.uv)
   const pix = vec3(specks.x, specks.y, specks.z)
 
-  const lit = vec3(stars + gal + glow + bang + pix)
+  const lit = vec3(glow + bang + mist + pix)
 
-  const vig = 1 - 0.55 * smoothstep(0.45, 1.1, length(q))
+  const vig = 1 - 0.5 * smoothstep(0.45, 1.1, length(q))
   const graded = vec3(lit * vig)
   const mapped = vec3(1 - exp(graded.x * -1.4), 1 - exp(graded.y * -1.4), 1 - exp(graded.z * -1.4))
   const safe = vec3(clamp(mapped, 0, 1))
@@ -229,4 +259,4 @@ const sky = picture(p => {
   return vec4(safe.x, safe.y, safe.z, 1)
 })
 
-export default shader({ fps: 30, passes: [dust, pixels, sky] })
+export default shader({ fps: 30, passes: [dust, pixels, lines, nodesPass, sky] })
