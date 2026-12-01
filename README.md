@@ -2,7 +2,7 @@
 
 A futuristic look for Claude Code (the desktop and mobile apps' Code tab). When a session starts, the screen is black, a tiny square pixels float together into a turning 3D sphere, explode, and settle into a calm black and white network of nodes and thin lines. It speaks a welcome through your Mac's own voice, gives Claude a dry, onboard-assistant tone, a "systems online" line above the message box and a suggested first prompt.
 
-It also includes a matching Obsidian theme in `holo-hud/obsidian/holo-hud.css`: a drifting star field, navy glass panels, electric-blue lines and a gold core glow. Copy it into your vault's `.obsidian/snippets` folder and switch it on under Settings, Appearance, CSS snippets. `holo-hud/obsidian/notes-tree.svg` is a drawn notes tree (glowing balls joined by thin lines); embed it in a note with `![[notes-tree.svg]]`. `gen_tree.py` redraws it from a list of notes.
+It also includes a matching Obsidian theme in `holo-hud/obsidian/holo-hud.css`: the animated intro (pixels gather into a sphere, explode, and become a calm black and white network) behind navy glass panels, with electric-blue lines. Copy it into your vault's `.obsidian/snippets` folder and switch it on under Settings, Appearance, CSS snippets. `holo-hud/obsidian/notes-tree.svg` is a drawn notes tree (glowing balls joined by thin lines); embed it in a note with `![[notes-tree.svg]]`. `gen_tree.py` redraws it from a list of notes.
 
 The plugin restyles Claude Code only. Regular Claude chat on claude.ai does not support mods.
 
