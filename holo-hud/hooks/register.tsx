@@ -36,6 +36,8 @@ const rand = () => {
   return seed / 4294967296
 }
 
+// The still picture waits as long as the animated intro takes to reach the explosion, so it never shows early.
+const LATE = 11
 const NX = 9
 const NY = 5
 const grid = Array.from({ length: NX * NY }, (_, n) => {
@@ -59,7 +61,7 @@ const links = grid
     const out: string[] = []
     const edge = (q: { x: number; y: number }) => {
       const len = Math.hypot(q.x - p.x, q.y - p.y)
-      const delay = (3 + Math.hypot((p.x + q.x) / 2 - 800, (p.y + q.y) / 2 - 450) / 120 + rand()).toFixed(2)
+      const delay = (LATE + 3 + Math.hypot((p.x + q.x) / 2 - 800, (p.y + q.y) / 2 - 450) / 120 + rand()).toFixed(2)
       out.push(`<line class="l" style="--len:${len.toFixed(0)};animation-delay:${delay}s" stroke-dasharray="${len.toFixed(0)}" x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${q.x.toFixed(0)}" y2="${q.y.toFixed(0)}"/>`)
     }
     if (ix < NX - 1 && rand() < 0.85) edge(grid[n + 1]!)
@@ -70,7 +72,7 @@ const links = grid
   .join('')
 
 const dots = grid
-  .map(p => `<circle class="d" style="animation-delay:${(0.4 + Math.hypot(p.x - 800, p.y - 450) / 300).toFixed(2)}s" cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${p.hub ? 5 : 3}" fill="#ffffff" opacity="${p.hub ? 0.95 : 0.7}"/>`)
+  .map(p => `<circle class="d" style="animation-delay:${(LATE + 0.4 + Math.hypot(p.x - 800, p.y - 450) / 300).toFixed(2)}s" cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${p.hub ? 5 : 3}" fill="#ffffff" opacity="${p.hub ? 0.95 : 0.7}"/>`)
   .join('')
 
 const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
