@@ -44,27 +44,39 @@ const grid = Array.from({ length: NX * NY }, (_, n) => {
   return { x: 800 + (ix - 4) * 150 + (rand() - 0.5) * 60, y: 450 + (iy - 2) * 135 + (rand() - 0.5) * 50, hub: rand() > 0.82 }
 })
 
+const style = `<style>
+.d{animation:dot .7s ease-out backwards}
+.l{animation:draw 1.6s ease-out backwards}
+@keyframes dot{from{opacity:0;transform:scale(0.2)}to{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+.d{transform-box:fill-box;transform-origin:center}
+</style>`
+
 const links = grid
   .flatMap((p, n) => {
     const ix = n % NX
     const iy = Math.floor(n / NX)
     const out: string[] = []
-    if (ix < NX - 1 && rand() < 0.85) out.push(`<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${grid[n + 1]!.x.toFixed(0)}" y2="${grid[n + 1]!.y.toFixed(0)}"/>`)
-    if (iy < NY - 1 && rand() < 0.85) out.push(`<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${grid[n + NX]!.x.toFixed(0)}" y2="${grid[n + NX]!.y.toFixed(0)}"/>`)
-    if (ix < NX - 1 && iy < NY - 1 && rand() < 0.4) out.push(`<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${grid[n + NX + 1]!.x.toFixed(0)}" y2="${grid[n + NX + 1]!.y.toFixed(0)}"/>`)
+    const edge = (q: { x: number; y: number }) => {
+      const len = Math.hypot(q.x - p.x, q.y - p.y)
+      const delay = (3 + Math.hypot((p.x + q.x) / 2 - 800, (p.y + q.y) / 2 - 450) / 120 + rand()).toFixed(2)
+      out.push(`<line class="l" style="--len:${len.toFixed(0)};animation-delay:${delay}s" stroke-dasharray="${len.toFixed(0)}" x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${q.x.toFixed(0)}" y2="${q.y.toFixed(0)}"/>`)
+    }
+    if (ix < NX - 1 && rand() < 0.85) edge(grid[n + 1]!)
+    if (iy < NY - 1 && rand() < 0.85) edge(grid[n + NX]!)
+    if (ix < NX - 1 && iy < NY - 1 && rand() < 0.4) edge(grid[n + NX + 1]!)
     return out
   })
   .join('')
 
-const dots = grid.map(p => `<circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${p.hub ? 5 : 3}" fill="#ffffff" opacity="${p.hub ? 0.95 : 0.7}"/>`).join('')
+const dots = grid
+  .map(p => `<circle class="d" style="animation-delay:${(0.4 + Math.hypot(p.x - 800, p.y - 450) / 300).toFixed(2)}s" cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${p.hub ? 5 : 3}" fill="#ffffff" opacity="${p.hub ? 0.95 : 0.7}"/>`)
+  .join('')
 
 const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-<defs>
-<radialGradient id="haze" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
-</defs>
+<defs>${style}</defs>
 <rect width="1600" height="900" fill="#000000"/>
-<ellipse cx="800" cy="450" rx="700" ry="380" fill="url(#haze)"/>
-<g stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.2">${links}</g>
+<g stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2">${links}</g>
 <g>${dots}</g>
 </svg>`
 
