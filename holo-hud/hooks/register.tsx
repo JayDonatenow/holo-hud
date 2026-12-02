@@ -42,7 +42,7 @@ const norm = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l]
 }
 type Tree = { nb: number[]; l0: number; fac: number; az0: number; bias: number; dy: number; seed: number; a0: number; aj: number; ab: number }
-const CAN: Tree = { nb: [3, 3, 3, 2, 2], l0: 0.145, fac: 0.8, az0: 0.3, bias: 0.18, dy: 1, seed: 0, a0: 0.62, aj: 0.22, ab: 0.5 }
+const CAN: Tree = { nb: [3, 3, 3, 3, 2], l0: 0.165, fac: 0.76, az0: 0.3, bias: 0.1, dy: 1, seed: 0, a0: 0.85, aj: 0.28, ab: 0.62 }
 const ROOT: Tree = { nb: [3, 3, 2, 2], l0: 0.103, fac: 0.74, az0: 1.1, bias: -0.03, dy: -1, seed: 7000, a0: 0.55, aj: 0.25, ab: 0.55 }
 
 const branch = (T: Tree, level: number, idx: number) => {
@@ -113,7 +113,7 @@ for (const [T, maxLevel, up, t0] of forks) {
       const [x2, y2] = screen(b.p1)
       const len = Math.hypot(x2 - x1, y2 - y1)
       const delay = (LATE + t0 + level * (up ? 1.5 : 1.4)).toFixed(2)
-      links += `<line class="l" style="--len:${len.toFixed(0)};animation-delay:${delay}s" stroke-dasharray="${len.toFixed(0)}" x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke-width="${(2.2 - level * 0.25).toFixed(1)}"/>`
+      links += `<line class="l" style="--len:${len.toFixed(0)};animation-delay:${delay}s" stroke-dasharray="${len.toFixed(0)}" x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke-width="${Math.max(1.2, 3.6 - level * 0.6).toFixed(1)}"/>`
       dots += `<circle class="d" style="animation-delay:${(Number(delay) + 1.1).toFixed(2)}s" cx="${x2.toFixed(0)}" cy="${y2.toFixed(0)}" r="${Math.max(2, 5 - level * 0.5).toFixed(1)}" fill="#ffffff" opacity="0.85"/>`
     }
   }
