@@ -128,7 +128,7 @@ const pixels = shapes(
 const TAU = 6.2831853
 const BASEY = -0.17
 
-const CAN = { nb: [3, 3, 3, 2, 2] as [number, number, number, number, number], l0: 0.145, fac: 0.8, az0: 0.3, bias: 0.18, dy: 1, seed: 0, a0: 0.62, aj: 0.22, ab: 0.5, th: [1, 4, 13, 40, 94] as [number, number, number, number, number], cn: [1, 3, 9, 27, 54] as [number, number, number, number, number] }
+const CAN = { nb: [3, 3, 3, 3, 2] as [number, number, number, number, number], l0: 0.165, fac: 0.76, az0: 0.3, bias: 0.1, dy: 1, seed: 0, a0: 0.85, aj: 0.28, ab: 0.62, th: [1, 4, 13, 40, 121] as [number, number, number, number, number], cn: [1, 3, 9, 27, 81] as [number, number, number, number, number] }
 const ROOT = { nb: [3, 3, 2, 2, 1] as [number, number, number, number, number], l0: 0.103, fac: 0.74, az0: 1.1, bias: -0.03, dy: -1, seed: 7000, a0: 0.55, aj: 0.25, ab: 0.55, th: [1, 4, 13, 31, 999] as [number, number, number, number, number], cn: [1, 3, 9, 18, 0] as [number, number, number, number, number] }
 
 const cross3 = (a: vec3, b: vec3): vec3 => vec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
@@ -169,7 +169,7 @@ const branch = (T: typeof CAN, level: number, idx: number) => {
   const s2 = step(0.9, abs(d.y))
   const b1 = normalize(cross3(d, vec3(s2, 1 - s2, 0)))
   const key2 = idx * 3.7 + level * 55 + T.seed
-  const mid = vec3((p + p1) * 0.5 + b1 * ((h1(key2 + 9) - 0.5) * 0.22 * len))
+  const mid = vec3((p + p1) * 0.5 + b1 * ((h1(key2 + 9) - 0.5) * 0.4 * len))
   return { p0: p, mid: mid, p1: p1, key: key2 }
 }
 
@@ -236,7 +236,7 @@ const treeLines = (T: typeof CAN, up: number, total: number) =>
       const w = waveOf(pos.y, t)
       return {
         at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-        size: clamp(2.4 - 0.25 * level - 0.4 * (1 - up), 1.1, 2.4),
+        size: clamp(3.8 - 0.6 * level - 0.5 * (1 - up), 1.1, 3.8),
         a: vec4(u, fog, h1(b.key + 5.3), 0.1 + 0.1 * h1(b.key + 9.1)),
         b: vec4(w, (0.55 + 0.15 * up) - 0.05 * level, 0, 0),
       }
@@ -271,7 +271,7 @@ const treeNodes = (T: typeof CAN, up: number, total: number) =>
       const w = waveOf(b.p1.y, t)
       return {
         at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-        size: clamp((5 - 0.45 * level + 5 * hub) * (0.7 + 0.5 * fogOf(v.z)) * grow + 1, 1, 22),
+        size: clamp((4.4 - 0.4 * level + 4.5 * hub) * (0.7 + 0.5 * fogOf(v.z)) * grow + 1, 1, 22),
         a: vec4(grow * fogOf(v.z) * tw * (0.85 + 0.5 * hub + 0.9 * w), 0, 0, 0),
         b: vec4(0, 0, 0, 0),
       }
@@ -283,14 +283,14 @@ const treeNodes = (T: typeof CAN, up: number, total: number) =>
     },
   )
 
-const canLines = treeLines(CAN, 1, 202)
+const canLines = treeLines(CAN, 1, 283)
 const rootLines = treeLines(ROOT, 0, 67)
-const canNodes = treeNodes(CAN, 1, 202)
+const canNodes = treeNodes(CAN, 1, 283)
 const rootNodes = treeNodes(ROOT, 0, 67)
 
 // the trunk is a braid of three strands: two extra strands wind around it
 const braid = shapes(
-  { count: 2, instances: 16, cover: 1, draw: 'lines', into: dust, blend: 'add' },
+  { count: 2, instances: 24, cover: 1, draw: 'lines', into: dust, blend: 'add' },
   (vertex, e) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
@@ -302,13 +302,13 @@ const braid = shapes(
     if (prog < 0.002 || u > prog) {
       return { hide: true }
     }
-    const ang = (k * TAU) / 3 + u * 5.5
-    const r = 0.0097 * (1 - u) + 0.002
+    const ang = (k * TAU) / 4 + u * 5.5
+    const r = 0.015 * (1 - u) + 0.003
     const pos = vec3(r * cos(ang), BASEY + u * CAN.l0, r * sin(ang))
     const v = view(pos, t)
     return {
       at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-      size: 1.1,
+      size: 1.6,
       a: vec4(fogOf(v.z) * (0.45 + 0.7 * waveOf(pos.y, t)), 0, 0, 0),
       b: vec4(0, 0, 0, 0),
     }
@@ -329,7 +329,7 @@ const leafAt = (tip: number, k: number) => {
 }
 
 const leafLines = shapes(
-  { count: 2, instances: 216, cover: 1, draw: 'lines', into: dust, blend: 'add' },
+  { count: 2, instances: 324, cover: 1, draw: 'lines', into: dust, blend: 'add' },
   (vertex, i) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
@@ -352,7 +352,7 @@ const leafLines = shapes(
 )
 
 const leafNodes = shapes(
-  { count: 1, instances: 216, cover: 1, draw: 'points', into: dust, blend: 'add' },
+  { count: 1, instances: 324, cover: 1, draw: 'points', into: dust, blend: 'add' },
   (_vertex, i) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
@@ -375,59 +375,6 @@ const leafNodes = shapes(
     const d = length(vec2(spot.coord.x - 0.5, spot.coord.y - 0.5)) * 2
     const dot = (1 - smoothstep(0.3, 1, d)) * spot.a.x
     return vec4(dot, dot, dot, dot)
-  },
-)
-
-// the hologram base: four rings at ground level that swell with a heartbeat
-const baseRings = shapes(
-  { count: 2, instances: 192, cover: 1, draw: 'lines', into: dust, blend: 'add' },
-  (vertex, e) => {
-    const t = max(time - DELAY, 0)
-    const asp = size.x / size.y
-    const ring = floor(e / 48)
-    const j = mod(e, 48)
-    const ts = T0 + 1.0 + ring * 0.25
-    const on = smoothstep(ts, ts + 1.2, t)
-    if (on < 0.01) {
-      return { hide: true }
-    }
-    const beat = beatOf(t)
-    const radius = (0.11 + ring * 0.07 + 0.0 * ring) * (1 + 0.05 * beat)
-    const a = ((j + vertex) / 48) * TAU
-    const pos = vec3(cos(a) * radius, BASEY, sin(a) * radius)
-    const v = view(pos, t)
-    return {
-      at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-      size: 1.2,
-      a: vec4(on * fogOf(v.z) * (0.26 + 0.34 * beat), 0, 0, 0),
-      b: vec4(0, 0, 0, 0),
-    }
-  },
-  spot => vec4(spot.a.x, spot.a.x, spot.a.x, spot.a.x),
-)
-
-// a soft glow at the base, beating with the rings
-const baseGlow = shapes(
-  { count: 1, instances: 1, cover: 1, draw: 'points', into: dust, blend: 'add' },
-  () => {
-    const t = max(time - DELAY, 0)
-    const asp = size.x / size.y
-    const on = smoothstep(T0 + 1.0, T0 + 2.5, t)
-    if (on < 0.01) {
-      return { hide: true }
-    }
-    const v = view(vec3(0, BASEY, 0), t)
-    return {
-      at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-      size: 150 + 40 * beatOf(t),
-      a: vec4(on * (0.13 + 0.12 * beatOf(t)), 0, 0, 0),
-      b: vec4(0, 0, 0, 0),
-    }
-  },
-  spot => {
-    const d = length(vec2(spot.coord.x - 0.5, spot.coord.y - 0.5)) * 2
-    const g = (1 - smoothstep(0, 1, d)) * spot.a.x
-    return vec4(g, g, g, g)
   },
 )
 
@@ -517,7 +464,7 @@ const sparks = shapes(
       return { hide: true }
     }
     const q = ph / 0.16
-    const b = branch(CAN, 5, floor(h1(i * 9.1) * 108))
+    const b = branch(CAN, 5, floor(h1(i * 9.1) * 162))
     const v = view(b.p1, t)
     return {
       at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
@@ -568,4 +515,4 @@ const sky = picture(p => {
   return vec4(safe.x, safe.y, safe.z, 1)
 })
 
-export default shader({ fps: 30, passes: [dust, pixels, canLines, rootLines, braid, leafLines, baseRings, orbit, canNodes, rootNodes, leafNodes, baseGlow, orbitLights, rising, sparks, sky] })
+export default shader({ fps: 30, passes: [dust, pixels, canLines, rootLines, braid, leafLines, orbit, canNodes, rootNodes, leafNodes, orbitLights, rising, sparks, sky] })
