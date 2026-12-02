@@ -1,4 +1,3 @@
-// preview restart 1796093044
 import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
@@ -30,26 +29,57 @@ const PERSONA = [
   'Clarity and correctness always come first; never let the style hide information, and never claim to be a fictional character.',
 ].join(' ')
 
-// Fallback picture, shown where the shader cannot play: a still black and white network.
-let seed = 23
-const rand = () => {
-  seed = (seed * 1664525 + 1013904223) % 4294967296
-  return seed / 4294967296
+// Fallback picture, shown where the shader cannot play: a still black and white tree of life (the same branching as the shader).
+const TAU = 6.2831853
+const h1 = (n: number): number => {
+  const v = Math.sin(n * 12.9898 + 4.1414) * 43758.5453
+  return v - Math.floor(v)
+}
+type V3 = [number, number, number]
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const norm = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1
+  return [a[0] / l, a[1] / l, a[2] / l]
+}
+type Tree = { nb: number[]; l0: number; fac: number; az0: number; bias: number; dy: number; seed: number; a0: number; aj: number; ab: number }
+const CAN: Tree = { nb: [3, 3, 3, 2, 2], l0: 0.145, fac: 0.8, az0: 0.3, bias: 0.18, dy: 1, seed: 0, a0: 0.62, aj: 0.22, ab: 0.5 }
+const ROOT: Tree = { nb: [3, 3, 2, 2], l0: 0.103, fac: 0.74, az0: 1.1, bias: -0.03, dy: -1, seed: 7000, a0: 0.55, aj: 0.25, ab: 0.55 }
+
+const branch = (T: Tree, level: number, idx: number) => {
+  let p: V3 = [0, -0.17, 0]
+  let d: V3 = [0, T.dy, 0]
+  let len = T.l0
+  let az = T.az0
+  for (let k = 1; k <= level; k++) {
+    let rad = 1
+    for (let j = k; j < level; j++) rad *= T.nb[j]!
+    const nbp = T.nb[k - 1]!
+    const dig = Math.floor(idx / rad) % nbp
+    const key = Math.floor(idx / (rad * nbp)) * 7.31 + k * 101 + T.seed
+    const q: V3 = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len]
+    const ref: V3 = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]
+    const e1 = norm(cross(d, ref))
+    const e2 = cross(d, e1)
+    const phi = az + (dig * TAU) / nbp
+    const ang = k === 1 ? T.a0 : T.ab + T.aj * h1(key + 1)
+    const nd = norm([
+      d[0] * Math.cos(ang) + (e1[0] * Math.cos(phi) + e2[0] * Math.sin(phi)) * Math.sin(ang),
+      d[1] * Math.cos(ang) + (e1[1] * Math.cos(phi) + e2[1] * Math.sin(phi)) * Math.sin(ang) + T.bias,
+      d[2] * Math.cos(ang) + (e1[2] * Math.cos(phi) + e2[2] * Math.sin(phi)) * Math.sin(ang),
+    ])
+    p = q
+    d = nd
+    len *= T.fac
+    az += 1.3 + h1(key + 2)
+  }
+  return { p0: p, p1: [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len] as V3 }
 }
 
 // The still picture is hidden under a solid black cover that lifts after the animated intro would have reached the explosion, so it never shows early (a still draw keeps the cover, so it stays plain black).
 const LATE = 11
-const NX = 9
-const NY = 5
-const grid = Array.from({ length: NX * NY }, (_, n) => {
-  const ix = n % NX
-  const iy = Math.floor(n / NX)
-  return { x: 800 + (ix - 4) * 150 + (rand() - 0.5) * 60, y: 450 + (iy - 2) * 135 + (rand() - 0.5) * 50, hub: rand() > 0.82 }
-})
-
 const style = `<style>
 .d{animation:dot .7s ease-out backwards}
-.l{animation:draw 1.6s ease-out backwards}
+.l{animation:draw 1.2s ease-out backwards}
 @keyframes dot{from{opacity:0;transform:scale(0.2)}to{opacity:1;transform:scale(1)}}
 @keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
 .d{transform-box:fill-box;transform-origin:center}
@@ -57,31 +87,42 @@ const style = `<style>
 @keyframes uncover{to{opacity:0}}
 </style>`
 
-const links = grid
-  .flatMap((p, n) => {
-    const ix = n % NX
-    const iy = Math.floor(n / NX)
-    const out: string[] = []
-    const edge = (q: { x: number; y: number }) => {
-      const len = Math.hypot(q.x - p.x, q.y - p.y)
-      const delay = (LATE + 3 + Math.hypot((p.x + q.x) / 2 - 800, (p.y + q.y) / 2 - 450) / 120 + rand()).toFixed(2)
-      out.push(`<line class="l" style="--len:${len.toFixed(0)};animation-delay:${delay}s" stroke-dasharray="${len.toFixed(0)}" x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${q.x.toFixed(0)}" y2="${q.y.toFixed(0)}"/>`)
-    }
-    if (ix < NX - 1 && rand() < 0.85) edge(grid[n + 1]!)
-    if (iy < NY - 1 && rand() < 0.85) edge(grid[n + NX]!)
-    if (ix < NX - 1 && iy < NY - 1 && rand() < 0.4) edge(grid[n + NX + 1]!)
-    return out
-  })
-  .join('')
+const SPIN = 0.7
+const screen = (P: V3): [number, number] => {
+  const x1 = P[0] * Math.cos(SPIN) + P[2] * Math.sin(SPIN)
+  const z1 = P[2] * Math.cos(SPIN) - P[0] * Math.sin(SPIN)
+  const y1 = P[1] * 0.98723 + z1 * 0.15932
+  const z2 = P[1] * -0.15932 + z1 * 0.98723
+  const f = 1 / (1 - z2 * 0.65)
+  return [800 + x1 * f * 900 * 1.0, 450 - y1 * f * 900]
+}
 
-const dots = grid
-  .map(p => `<circle class="d" style="animation-delay:${(LATE + 0.4 + Math.hypot(p.x - 800, p.y - 450) / 300).toFixed(2)}s" cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${p.hub ? 5 : 3}" fill="#ffffff" opacity="${p.hub ? 0.95 : 0.7}"/>`)
-  .join('')
+let links = ''
+let dots = ''
+const forks: Array<[Tree, number, number, number]> = [
+  [CAN, 5, 1, 1.2],
+  [ROOT, 4, 0, 3.2],
+]
+for (const [T, maxLevel, up, t0] of forks) {
+  for (let level = 0; level <= maxLevel; level++) {
+    let count = 1
+    for (let k = 0; k < level; k++) count *= T.nb[k]!
+    for (let i = 0; i < count; i++) {
+      const b = branch(T, level, i)
+      const [x1, y1] = screen(b.p0)
+      const [x2, y2] = screen(b.p1)
+      const len = Math.hypot(x2 - x1, y2 - y1)
+      const delay = (LATE + t0 + level * (up ? 1.5 : 1.4)).toFixed(2)
+      links += `<line class="l" style="--len:${len.toFixed(0)};animation-delay:${delay}s" stroke-dasharray="${len.toFixed(0)}" x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke-width="${(2.2 - level * 0.25).toFixed(1)}"/>`
+      dots += `<circle class="d" style="animation-delay:${(Number(delay) + 1.1).toFixed(2)}s" cx="${x2.toFixed(0)}" cy="${y2.toFixed(0)}" r="${Math.max(2, 5 - level * 0.5).toFixed(1)}" fill="#ffffff" opacity="0.85"/>`
+    }
+  }
+}
 
 const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>${style}</defs>
 <rect width="1600" height="900" fill="#000000"/>
-<g stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2">${links}</g>
+<g stroke="#ffffff" stroke-opacity="0.6" stroke-linecap="round">${links}</g>
 <g>${dots}</g>
 <rect class="cover" width="1600" height="900" fill="#000000"/>
 </svg>`
@@ -191,7 +232,7 @@ export const register: Register = on => {
 
     return (
       <Shader module="./orb.ts">
-        <Svg source={SCENE} alt="A calm black and white network of small points joined by thin lines" />
+        <Svg source={SCENE} alt="A glowing black and white tree of life, canopy above and roots below, made of small points joined by thin lines" />
       </Shader>
     )
   })
