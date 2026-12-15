@@ -37,7 +37,7 @@ import {
 
 const T0 = 10.4
 const DELAY = 0
-const PIXELS = 720
+const PIXELS = 480
 
 const h1 = (n: number): number => fract(sin(n * 12.9898 + 4.1414) * 43758.5453)
 
@@ -329,11 +329,11 @@ const leafAt = (tip: number, k: number) => {
 }
 
 const leafLines = shapes(
-  { count: 2, instances: 324, cover: 1, draw: 'lines', into: dust, blend: 'add' },
+  { count: 2, instances: 162, cover: 1, draw: 'lines', into: dust, blend: 'add' },
   (vertex, i) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
-    const l = leafAt(floor(i / 2), mod(i, 2))
+    const l = leafAt(i, 0)
     const ts = startOf(1, 5, l.key) + GROW + 0.4
     const prog = smoothstep(ts, ts + 0.8, t)
     if (prog < 0.002) {
@@ -352,11 +352,11 @@ const leafLines = shapes(
 )
 
 const leafNodes = shapes(
-  { count: 1, instances: 324, cover: 1, draw: 'points', into: dust, blend: 'add' },
+  { count: 1, instances: 162, cover: 1, draw: 'points', into: dust, blend: 'add' },
   (_vertex, i) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
-    const l = leafAt(floor(i / 2), mod(i, 2))
+    const l = leafAt(i, 0)
     const ts = startOf(1, 5, l.key) + GROW + 0.9
     const grow = smoothstep(ts, ts + 0.7, t)
     if (grow < 0.01) {
@@ -378,57 +378,9 @@ const leafNodes = shapes(
   },
 )
 
-// a thin orbit ring around the canopy, with two lights travelling round it
-const orbit = shapes(
-  { count: 2, instances: 72, cover: 1, draw: 'lines', into: dust, blend: 'add' },
-  (vertex, j) => {
-    const t = max(time - DELAY, 0)
-    const asp = size.x / size.y
-    const on = smoothstep(T0 + 6, T0 + 8, t)
-    if (on < 0.01) {
-      return { hide: true }
-    }
-    const a = ((j + vertex) / 72) * TAU
-    const pos = vec3(cos(a) * 0.43, 0.14 + sin(a) * 0.047, sin(a) * 0.43)
-    const v = view(pos, t)
-    return {
-      at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-      size: 1,
-      a: vec4(on * fogOf(v.z) * 0.2, 0, 0, 0),
-      b: vec4(0, 0, 0, 0),
-    }
-  },
-  spot => vec4(spot.a.x, spot.a.x, spot.a.x, spot.a.x),
-)
-
-const orbitLights = shapes(
-  { count: 1, instances: 2, cover: 1, draw: 'points', into: dust, blend: 'add' },
-  (_vertex, k) => {
-    const t = max(time - DELAY, 0)
-    const asp = size.x / size.y
-    const on = smoothstep(T0 + 6, T0 + 8, t)
-    if (on < 0.01) {
-      return { hide: true }
-    }
-    const a = TAU * (t / 8 + k * 0.5)
-    const v = view(vec3(cos(a) * 0.43, 0.14 + sin(a) * 0.047, sin(a) * 0.43), t)
-    return {
-      at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-      size: 16,
-      a: vec4(on * fogOf(v.z) * 0.9, 0, 0, 0),
-      b: vec4(0, 0, 0, 0),
-    }
-  },
-  spot => {
-    const d = length(vec2(spot.coord.x - 0.5, spot.coord.y - 0.5)) * 2
-    const g = (1 - smoothstep(0, 1, d)) * spot.a.x
-    return vec4(g, g, g, g)
-  },
-)
-
 // small square pixels drifting up from the roots to the canopy
 const rising = shapes(
-  { count: 1, instances: 60, cover: 1, draw: 'points', into: dust, blend: 'add' },
+  { count: 1, instances: 30, cover: 1, draw: 'points', into: dust, blend: 'add' },
   (_vertex, i) => {
     const t = max(time - DELAY, 0)
     const asp = size.x / size.y
@@ -450,35 +402,6 @@ const rising = shapes(
     }
   },
   spot => vec4(spot.a.x, spot.a.x, spot.a.x, spot.a.x),
-)
-
-// sparks: now and then a branch tip flashes with a small expanding ring
-const sparks = shapes(
-  { count: 1, instances: 16, cover: 1, draw: 'points', into: dust, blend: 'add' },
-  (_vertex, i) => {
-    const t = max(time - DELAY, 0)
-    const asp = size.x / size.y
-    const on = smoothstep(T0 + 9, T0 + 11, t)
-    const ph = fract(t / 4 + h1(i * 6.1))
-    if (on < 0.01 || ph > 0.16) {
-      return { hide: true }
-    }
-    const q = ph / 0.16
-    const b = branch(CAN, 5, floor(h1(i * 9.1) * 162))
-    const v = view(b.p1, t)
-    return {
-      at: vec4((v.x * 2) / asp, v.y * 2, 0.5, 1),
-      size: 8 + q * 30,
-      a: vec4(on * (1 - q) * fogOf(v.z), 0, 0, 0),
-      b: vec4(0, 0, 0, 0),
-    }
-  },
-  spot => {
-    const d = length(vec2(spot.coord.x - 0.5, spot.coord.y - 0.5)) * 2
-    const ring = exp(((d - 0.8) / 0.12) * ((d - 0.8) / 0.12) * -1) * 0.8 + (1 - smoothstep(0, 0.4, d)) * 0.6
-    const g = ring * spot.a.x
-    return vec4(g, g, g, g)
-  },
 )
 
 const sky = picture(p => {
@@ -515,4 +438,4 @@ const sky = picture(p => {
   return vec4(safe.x, safe.y, safe.z, 1)
 })
 
-export default shader({ fps: 30, passes: [dust, pixels, canLines, rootLines, braid, leafLines, orbit, canNodes, rootNodes, leafNodes, orbitLights, rising, sparks, sky] })
+export default shader({ fps: 30, passes: [dust, pixels, canLines, rootLines, braid, leafLines, canNodes, rootNodes, leafNodes, rising, sky] })
