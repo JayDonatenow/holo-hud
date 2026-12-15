@@ -75,7 +75,7 @@ const branch = (T: Tree, level: number, idx: number) => {
   return { p0: p, p1: [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len] as V3 }
 }
 
-// The still picture is hidden under a solid black cover that lifts after the animated intro would have reached the explosion, so it never shows early (the cover is clear by default and only covers while the animation runs, so a still draw shows the finished tree, never plain black).
+// The still picture is hidden under a solid black cover that lifts after the animated intro would have reached the explosion, so it never shows early (a still draw keeps the cover, so it stays plain black).
 const LATE = 11
 const style = `<style>
 .d{animation:dot .7s ease-out backwards}
@@ -83,8 +83,8 @@ const style = `<style>
 @keyframes dot{from{opacity:0;transform:scale(0.2)}to{opacity:1;transform:scale(1)}}
 @keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
 .d{transform-box:fill-box;transform-origin:center}
-.cover{opacity:0;animation:covered ${LATE}s linear}
-@keyframes covered{0%,96%{opacity:1}100%{opacity:0}}
+.cover{animation:uncover .01s linear forwards;animation-delay:${LATE}s}
+@keyframes uncover{to{opacity:0}}
 </style>`
 
 const SPIN = 0.7
